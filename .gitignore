@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+engines/*.exe
+engines/*/*.exe
+config.json
+*.log
+scripts/.svg_cache/
