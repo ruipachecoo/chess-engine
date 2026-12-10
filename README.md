@@ -53,6 +53,3 @@ You can also launch the app directly:
 
 ### Main Window
 ![Main window](screenshots/main_window.png)
-
-### Settings Window
-![Settings window](screenshots/settings_window.png)
