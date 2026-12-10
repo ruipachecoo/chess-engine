@@ -135,17 +135,16 @@ class ChessBoardWidget(QWidget):
         moves: list[tuple[int, int]],
         piece_move: tuple[int, int] | None = None,
     ) -> None:
-        primary_col = QColor(self._accent_color)
-        primary_col.setAlpha(200)
         arrows: list[tuple[int, int, QColor, float]] = []
-        palette = [
-            (primary_col, 0.21),
-            (QColor(20, 184, 166, 135), 0.14),
-            (QColor(148, 163, 184, 110), 0.11),
-        ]
+
+        alphas = (200, 135, 110)
+        widths = (0.21, 0.14, 0.11)
+
         for idx, (f_sq, t_sq) in enumerate(moves[:3]):
-            col, width = palette[idx]
-            arrows.append((f_sq, t_sq, col, width))
+            col = QColor(self._accent_color)
+            col.setAlpha(alphas[idx])
+            arrows.append((f_sq, t_sq, col, widths[idx]))
+
         self._engine_arrows = arrows
         self._piece_arrow = piece_move
         self.update()
