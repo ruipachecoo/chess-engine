@@ -313,9 +313,8 @@ def test_main_window_lifecycle(qapp):
     qapp.processEvents()
 
 
-def test_scan_and_live_position_jump_use_selected_turn(qapp, monkeypatch):
+def test_manual_scan_keeps_live_sync_off_and_live_jump_preserves_turn(qapp, monkeypatch):
     win = MainWindow()
-    monkeypatch.setattr(win.live_tracker, "configure", lambda **kwargs: None)
     monkeypatch.setattr(win, "_ask_side_to_move", lambda: chess.BLACK)
     monkeypatch.setattr(
         win.classifier,
@@ -329,13 +328,21 @@ def test_scan_and_live_position_jump_use_selected_turn(qapp, monkeypatch):
 
         assert win._current_board().turn == chess.BLACK
         assert win.live_tracker._board.turn == chess.BLACK
+        assert not win.live_btn.isChecked()
+        assert win.live_tracker._paused
 
+        win.live_btn.setChecked(True)
         jumped_position = chess.Board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
         win._on_live_position_jumped(jumped_position.fen(), True)
 
         assert win._current_board().turn == chess.BLACK
         assert win.live_tracker._board.turn == chess.BLACK
+        assert win.live_btn.isChecked()
         assert not win.live_tracker._paused
+
+        win._apply_scanned_board(detection, np.zeros((400, 400, 3), dtype=np.uint8))
+        assert not win.live_btn.isChecked()
+        assert win.live_tracker._paused
     finally:
         win.close()
         qapp.processEvents()

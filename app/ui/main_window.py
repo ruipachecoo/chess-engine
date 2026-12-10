@@ -700,6 +700,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Model Missing", "Piece recognition model not found.")
             return
 
+        self._disable_live_sync_for_manual_scan()
         self._scan_in_progress = True
         self.scan_btn.setText("Scanning...")
         self.status_chip.setText("Searching for chessboard on screen...")
@@ -740,6 +741,7 @@ class MainWindow(QMainWindow):
         if not self.classifier.loaded:
             QMessageBox.warning(self, "Model Missing", "Piece recognition model not found.")
             return
+        self._disable_live_sync_for_manual_scan()
         self._overlay = ScreenAreaOverlay(accent_color=self.config.accent_color)
         self._overlay.area_selected.connect(self._on_area_selected)
         self._overlay.cancelled.connect(lambda: self.status_chip.setText("Area selection cancelled."))
@@ -774,21 +776,21 @@ class MainWindow(QMainWindow):
         dialog.exec()
         return dialog.side_to_move
 
+    def _disable_live_sync_for_manual_scan(self) -> None:
+        if self.live_btn.isChecked():
+            self.live_btn.setChecked(False)
+        self.live_tracker.set_paused(True)
+
     def _apply_scanned_board(self, det: BoardDetection, board_crop) -> None:
         if self.edit_btn.isChecked():
             self.edit_btn.setChecked(False)
 
+        self._disable_live_sync_for_manual_scan()
         orient = "auto" if self.config.auto_orient else ("white" if self._white_on_bottom else "black")
         board, w_bottom, _ = self.classifier.predict_board(board_crop, orientation=orient)
 
-        was_live = self.live_btn.isChecked()
-        if was_live:
-            self.live_tracker.set_paused(True)
-
         turn = self._ask_side_to_move()
         if turn is None:
-            if was_live:
-                self.live_tracker.set_paused(False)
             self.status_chip.setText("Scan cancelled; previous position was kept.")
             return
 
@@ -805,12 +807,8 @@ class MainWindow(QMainWindow):
             baseline_bgr=board_crop,
         )
         self.live_btn.setEnabled(True)
-        if not self.live_btn.isChecked():
-            self.live_btn.setChecked(True)
-        else:
-            self.live_tracker.set_paused(False)
         self.status_chip.setText(
-            f"Board captured ({det.width}x{det.height} px) - Live Sync ON"
+            f"Board captured ({det.width}x{det.height} px) - Live Sync OFF"
         )
 
     def _on_live_toggled(self, checked: bool) -> None:
