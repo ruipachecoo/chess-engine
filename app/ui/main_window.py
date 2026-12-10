@@ -4,7 +4,6 @@ import webbrowser
 from urllib.parse import quote
 
 import chess
-import chess.pgn
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import (
@@ -16,7 +15,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QMainWindow,
     QMenu,
     QMessageBox,
@@ -207,12 +205,6 @@ class MainWindow(QMainWindow):
         self.reset_btn.setToolTip("Reset to standard starting position")
         self.reset_btn.clicked.connect(self._reset_start_position)
 
-        self.copy_fen_btn = QToolButton()
-        self.copy_fen_btn.setProperty("class", "ToolAction")
-        self.copy_fen_btn.setText("Copy FEN")
-        self.copy_fen_btn.setToolTip("Copy current FEN")
-        self.copy_fen_btn.clicked.connect(self._copy_fen)
-
         self.settings_btn = QToolButton()
         self.settings_btn.setProperty("class", "ToolAction")
         self.settings_btn.setText("Settings")
@@ -223,7 +215,6 @@ class MainWindow(QMainWindow):
         t_lay.addWidget(self.edit_btn)
         t_lay.addWidget(self.flip_btn)
         t_lay.addWidget(self.reset_btn)
-        t_lay.addWidget(self.copy_fen_btn)
         t_lay.addStretch(1)
         t_lay.addWidget(self.settings_btn)
         main_layout.addWidget(toolbar)
@@ -352,25 +343,6 @@ class MainWindow(QMainWindow):
         self.moves_label.setStyleSheet("color: #94A3B8; font-size: 12px;")
         ep_lay.addWidget(self.moves_label)
 
-        fen_row = QHBoxLayout()
-        fen_row.setSpacing(6)
-        fen_lbl = QLabel("FEN:")
-        fen_lbl.setStyleSheet("font-weight: 700; color: #94A3B8; font-size: 11px;")
-        self.fen_edit = QLineEdit()
-        self.fen_edit.setStyleSheet("font-family: Consolas, monospace; font-size: 11px;")
-        self.set_fen_btn = QPushButton("Set FEN")
-        self.set_fen_btn.setProperty("class", "SecondaryBtn")
-        self.set_fen_btn.clicked.connect(self._apply_fen_input)
-        self.copy_pgn_btn = QPushButton("PGN")
-        self.copy_pgn_btn.setProperty("class", "SecondaryBtn")
-        self.copy_pgn_btn.setToolTip("Copy PGN of the current sequence")
-        self.copy_pgn_btn.clicked.connect(self._copy_pgn)
-        fen_row.addWidget(fen_lbl)
-        fen_row.addWidget(self.fen_edit, 1)
-        fen_row.addWidget(self.set_fen_btn)
-        fen_row.addWidget(self.copy_pgn_btn)
-        ep_lay.addLayout(fen_row)
-
         body_lay.addWidget(eng_panel)
         main_layout.addWidget(body, 1)
 
@@ -481,7 +453,6 @@ class MainWindow(QMainWindow):
             self.turn_btn.setIcon(QIcon(piece_cache.get_pixmap("k", 20)))
             self.turn_btn.setText("Black")
 
-        self.fen_edit.setText(board.fen())
         for chk, flag in (
             (self.chk_wk, chess.BB_H1),
             (self.chk_wq, chess.BB_A1),
@@ -644,33 +615,6 @@ class MainWindow(QMainWindow):
         self._view_idx = idx
         self.board_widget.set_board(self._current_board(), clear_selection=True)
         self._sync_ui_to_board(reanalyze=True)
-
-    def _apply_fen_input(self) -> None:
-        fen_str = self.fen_edit.text().strip()
-        try:
-            b = chess.Board(fen_str)
-        except Exception as exc:
-            QMessageBox.warning(self, "Invalid FEN", f"The provided FEN is invalid:\n{exc}")
-            return
-        self._pause_live_for_manual("FEN applied manually")
-        self._set_new_position(b)
-
-    def _copy_fen(self) -> None:
-        QApplication.clipboard().setText(self._current_board().fen())
-        self.status_chip.setText("FEN copied to clipboard.")
-
-    def _copy_pgn(self) -> None:
-        game = chess.pgn.Game()
-        if self._root_board.fen() != chess.STARTING_FEN:
-            game.setup(self._root_board)
-        node = game
-        tmp = self._root_board.copy(stack=False)
-        for m in self._moves:
-            if m in tmp.legal_moves:
-                node = node.add_variation(m)
-                tmp.push(m)
-        QApplication.clipboard().setText(str(game))
-        self.status_chip.setText("PGN copied to clipboard.")
 
     def _open_in_lichess(self) -> None:
         fen = self._current_board().fen().replace(" ", "_")

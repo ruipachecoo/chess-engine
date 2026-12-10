@@ -288,8 +288,7 @@ def test_main_window_lifecycle(qapp):
     qapp.processEvents()
 
     mate_fen = "2R5/4bppk/1p1p3Q/5R1P/4P3/5P2/r4q1P/7K b - - 0 1"
-    win.fen_edit.setText(mate_fen)
-    win._apply_fen_input()
+    win._set_new_position(chess.Board(mate_fen))
     assert win._current_board().board_fen() == "2R5/4bppk/1p1p3Q/5R1P/4P3/5P2/r4q1P/7K"
 
     win.edit_btn.setChecked(True)
