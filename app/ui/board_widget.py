@@ -137,7 +137,7 @@ class ChessBoardWidget(QWidget):
     ) -> None:
         arrows: list[tuple[int, int, QColor, float]] = []
 
-        alphas = (200, 135, 110)
+        alphas = (255, 225, 185)
         widths = (0.21, 0.14, 0.11)
 
         for idx, (f_sq, t_sq) in enumerate(moves[:3]):
