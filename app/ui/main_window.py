@@ -150,8 +150,8 @@ class MainWindow(QMainWindow):
         scan_box.setSpacing(0)
         self.scan_btn = QPushButton("Scan")
         self.scan_btn.setObjectName("ScanMainBtn")
-        self.scan_btn.setToolTip("Automatically detect chessboard on screen")
-        self.scan_btn.clicked.connect(self._scan_auto)
+        self.scan_btn.setToolTip("Select the chessboard area to scan")
+        self.scan_btn.clicked.connect(self._scan_select_area)
 
         self.scan_drop_btn = QPushButton("v")
         self.scan_drop_btn.setObjectName("ScanDropBtn")
@@ -159,10 +159,7 @@ class MainWindow(QMainWindow):
         scan_menu = QMenu(self)
         act_auto = QAction("Auto (Detect on screen)", self)
         act_auto.triggered.connect(self._scan_auto)
-        act_area = QAction("Select area manually...", self)
-        act_area.triggered.connect(self._scan_select_area)
         scan_menu.addAction(act_auto)
-        scan_menu.addAction(act_area)
         self.scan_drop_btn.setMenu(scan_menu)
         self.scan_drop_btn.clicked.connect(
             lambda: scan_menu.exec(self.scan_drop_btn.mapToGlobal(self.scan_drop_btn.rect().bottomLeft()))
