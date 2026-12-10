@@ -117,7 +117,7 @@ class SettingsDialog(QDialog):
         self.pick_color_btn = QPushButton("Choose Color...")
         self.pick_color_btn.setProperty("class", "PrimaryBtn")
         self.pick_color_btn.clicked.connect(self._pick_accent_color)
-        self.reset_color_btn = QPushButton("Default Red")
+        self.reset_color_btn = QPushButton("Default Color")
         self.reset_color_btn.setProperty("class", "SecondaryBtn")
         self.reset_color_btn.clicked.connect(self._reset_accent_color)
         color_row.addWidget(self.color_preview)

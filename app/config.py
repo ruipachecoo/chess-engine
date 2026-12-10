@@ -13,7 +13,7 @@ CONFIG_PATH = BASE_DIR / "config.json"
 ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 ENGINES_DIR.mkdir(parents=True, exist_ok=True)
 
-DEFAULT_ACCENT_COLOR = "#B91C1C"
+DEFAULT_ACCENT_COLOR = "#005500"
 
 BOARD_THEMES = {
     "Dark Slate": ("#CBD5E1", "#475569"),
