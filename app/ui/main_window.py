@@ -546,6 +546,7 @@ class MainWindow(QMainWindow):
         else:
             flags &= ~Qt.WindowType.WindowStaysOnTopHint
         was_visible = self.isVisible()
+        flags |= Qt.WindowType.WindowCloseButtonHint
         self.setWindowFlags(flags)
         if was_visible:
             self.show()
