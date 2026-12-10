@@ -51,7 +51,5 @@ You can also launch the app directly:
 
 ## Screenshots
 
-```markdown
 ![Main window](screenshots/main_window.png)
 ![Settings window](screenshots/settings_window.png)
-```
