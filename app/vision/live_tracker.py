@@ -311,6 +311,7 @@ class LiveBoardTracker(QThread):
                                     self._pending_patches = None
                                     self._pending_bgr = None
                                     self._stable_hits = 0
+                                    self._paused = True
                                     self.position_jumped.emit(new_board.fen(), new_w_bottom)
                                 except Exception:
                                     pass

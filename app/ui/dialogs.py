@@ -30,6 +30,42 @@ from app.engine.stockfish_manager import (
 from app.ui.theme import build_stylesheet, normalize_accent_color
 
 
+class SideToMoveDialog(QDialog):
+    def __init__(self, accent_color: str, parent=None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Side to Move")
+        self.setMinimumWidth(390)
+        self.side_to_move: bool | None = None
+        self.setStyleSheet(build_stylesheet(accent_color))
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 16, 18, 16)
+        root.setSpacing(14)
+
+        prompt = QLabel("Which side is to move?")
+        root.addWidget(prompt)
+
+        buttons = QHBoxLayout()
+        buttons.setSpacing(8)
+        white_btn = QPushButton("White to move")
+        white_btn.setProperty("class", "PrimaryBtn")
+        white_btn.clicked.connect(lambda: self._choose_side(True))
+        black_btn = QPushButton("Black to move")
+        black_btn.setProperty("class", "PrimaryBtn")
+        black_btn.clicked.connect(lambda: self._choose_side(False))
+        cancel_btn = QPushButton("Cancel")
+        cancel_btn.setProperty("class", "SecondaryBtn")
+        cancel_btn.clicked.connect(self.reject)
+        buttons.addWidget(white_btn, 1)
+        buttons.addWidget(black_btn, 1)
+        buttons.addWidget(cancel_btn)
+        root.addLayout(buttons)
+
+    def _choose_side(self, white_to_move: bool) -> None:
+        self.side_to_move = white_to_move
+        self.accept()
+
+
 class SettingsDialog(QDialog):
     engines_changed = Signal()
 

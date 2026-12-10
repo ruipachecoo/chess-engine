@@ -12,7 +12,7 @@ import pytest
 from PySide6.QtCore import QByteArray, QEventLoop, Qt, QTimer
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialog, QPushButton
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -20,10 +20,10 @@ if str(ROOT) not in sys.path:
 
 from app.config import DEFAULT_ACCENT_COLOR, AppConfig
 from app.engine.stockfish_manager import AnalysisResult, StockfishWorker, discover_engines
-from app.ui.dialogs import SettingsDialog
+from app.ui.dialogs import SettingsDialog, SideToMoveDialog
 from app.ui.main_window import MainWindow
 from app.ui.theme import build_stylesheet
-from app.vision.board_detector import detect_board, extract_squares, refine_board_in_region
+from app.vision.board_detector import BoardDetection, detect_board, extract_squares, refine_board_in_region
 from app.vision.live_tracker import _prepare_square_patches, match_move_from_diff
 from app.vision.piece_classifier import PieceClassifier
 
@@ -263,6 +263,25 @@ def test_dark_theme_and_custom_accent_color(qapp):
     dlg.close()
 
 
+@pytest.mark.parametrize(
+    ("button_text", "expected_turn"),
+    [
+        ("White to move", chess.WHITE),
+        ("Black to move", chess.BLACK),
+        ("Cancel", None),
+    ],
+)
+def test_side_to_move_dialog_choice(qapp, button_text, expected_turn):
+    dialog = SideToMoveDialog("#10B981")
+    button = next(btn for btn in dialog.findChildren(QPushButton) if btn.text() == button_text)
+
+    button.click()
+
+    assert dialog.side_to_move == expected_turn
+    expected_result = QDialog.DialogCode.Accepted if expected_turn is not None else QDialog.DialogCode.Rejected
+    assert dialog.result() == expected_result
+
+
 def test_main_window_lifecycle(qapp):
     win = MainWindow()
     win.show()
@@ -292,3 +311,31 @@ def test_main_window_lifecycle(qapp):
 
     win.close()
     qapp.processEvents()
+
+
+def test_scan_and_live_position_jump_use_selected_turn(qapp, monkeypatch):
+    win = MainWindow()
+    monkeypatch.setattr(win.live_tracker, "configure", lambda **kwargs: None)
+    monkeypatch.setattr(win, "_ask_side_to_move", lambda: chess.BLACK)
+    monkeypatch.setattr(
+        win.classifier,
+        "predict_board",
+        lambda *args, **kwargs: (chess.Board(), True, np.zeros((8, 8))),
+    )
+
+    try:
+        detection = BoardDetection(0, 0, 400, 400, 1.0)
+        win._apply_scanned_board(detection, np.zeros((400, 400, 3), dtype=np.uint8))
+
+        assert win._current_board().turn == chess.BLACK
+        assert win.live_tracker._board.turn == chess.BLACK
+
+        jumped_position = chess.Board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+        win._on_live_position_jumped(jumped_position.fen(), True)
+
+        assert win._current_board().turn == chess.BLACK
+        assert win.live_tracker._board.turn == chess.BLACK
+        assert not win.live_tracker._paused
+    finally:
+        win.close()
+        qapp.processEvents()

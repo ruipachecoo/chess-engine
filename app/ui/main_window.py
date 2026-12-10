@@ -36,7 +36,7 @@ from app.engine.stockfish_manager import (
     discover_engines,
 )
 from app.ui.board_widget import ChessBoardWidget
-from app.ui.dialogs import SettingsDialog
+from app.ui.dialogs import SettingsDialog, SideToMoveDialog
 from app.ui.eval_bar import EvalBar
 from app.ui.pieces import piece_cache
 from app.ui.scan_overlay import ScreenAreaOverlay
@@ -769,6 +769,11 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self.status_chip.setText(f"Capture error: {exc}")
 
+    def _ask_side_to_move(self) -> bool | None:
+        dialog = SideToMoveDialog(self.config.accent_color, self)
+        dialog.exec()
+        return dialog.side_to_move
+
     def _apply_scanned_board(self, det: BoardDetection, board_crop) -> None:
         if self.edit_btn.isChecked():
             self.edit_btn.setChecked(False)
@@ -776,6 +781,18 @@ class MainWindow(QMainWindow):
         orient = "auto" if self.config.auto_orient else ("white" if self._white_on_bottom else "black")
         board, w_bottom, _ = self.classifier.predict_board(board_crop, orientation=orient)
 
+        was_live = self.live_btn.isChecked()
+        if was_live:
+            self.live_tracker.set_paused(True)
+
+        turn = self._ask_side_to_move()
+        if turn is None:
+            if was_live:
+                self.live_tracker.set_paused(False)
+            self.status_chip.setText("Scan cancelled; previous position was kept.")
+            return
+
+        board.turn = turn
         self._last_detection = det
         self._set_new_position(board, white_on_bottom=w_bottom)
 
@@ -848,12 +865,24 @@ class MainWindow(QMainWindow):
     def _on_live_position_jumped(self, fen: str, white_on_bottom: bool) -> None:
         if not self.live_btn.isChecked():
             return
+        self.live_tracker.set_paused(True)
         try:
             b = chess.Board(fen)
-            self._set_new_position(b, white_on_bottom=white_on_bottom)
-            self.status_chip.setText("Live Sync: new position detected on screen")
-        except Exception:
-            pass
+        except ValueError as exc:
+            self.live_btn.setChecked(False)
+            self.status_chip.setText(f"Live Sync paused: invalid detected position ({exc})")
+            return
+
+        turn = self._ask_side_to_move()
+        if turn is None:
+            self.live_btn.setChecked(False)
+            self.status_chip.setText("Live Sync paused; side to move was not selected.")
+            return
+
+        b.turn = turn
+        self._set_new_position(b, white_on_bottom=white_on_bottom)
+        self.live_tracker.set_paused(False)
+        self.status_chip.setText("Live Sync: new position detected on screen")
 
     def _refresh_engine_list(self) -> None:
         self._engines = discover_engines(self.config.custom_engines)
